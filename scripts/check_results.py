@@ -26,7 +26,7 @@ elif wanted != text:
     problems.append("the README table does not match evals/results.json; run scripts/check_results.py --write")
 
 cause = [c["cause"] for c in saved["cases"]]
-for a, b, k in (("tuned", "meaning", 10), ("summary", "meaning", 1), ("lenses", "summary", 1), ("claude_full", "summary", 1)):
+for a, b, k in (("tuned", "meaning", 10), ("tuned", "meaning", 1), ("tuned_summary", "tuned", 1), ("summary", "meaning", 1), ("lenses", "summary", 1), ("claude_full", "summary", 1)):
     if a in place:
         print(f"{a} minus {b}, top {k}: " + "%+.3f (95%% %+.3f to %+.3f)" % interval(hits(place[a], k), hits(place[b], k), cause))
 print("\n".join(f"PROBLEM: {p}" for p in problems) or f"ok: {len(place)} systems, {len(saved['cases'])} cases")

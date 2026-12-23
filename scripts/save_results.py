@@ -28,7 +28,7 @@ systems = [{"id": "keywords", "name": "Keyword search (BM25)", "place": place([c
            {"id": "meaning", "name": "Search by meaning (embeddings)", "place": meaning}]
 tuned = DATA / "search_tuned.json"
 if tuned.exists():
-    systems.append({"id": "tuned", "name": "Search by meaning, trained on 2020 duplicates", "place": json.loads(tuned.read_text())["place"]})
+    systems.append({"id": "tuned", "name": "Search by meaning, trained on past duplicates", "best": True, "place": json.loads(tuned.read_text())["place"]})
 systems += [{"id": "lenses", "name": "Six lenses, local 7B model", "place": judged(judge["result"]["all lenses, learned"], meaning)},
             {"id": "summary", "name": "One-sentence summary, local 7B model", "place": judged(judge["result"]["control, learned"], meaning)},
             {"id": "claude_summaries", "name": "Claude, reading the same summaries", "place": judged(blind["result"]["G"], meaning)},
@@ -36,7 +36,7 @@ systems += [{"id": "lenses", "name": "Six lenses, local 7B model", "place": judg
 extra = DATA / "rerank_tuned.json"
 if extra.exists():
     r = json.loads(extra.read_text())
-    systems.append({"id": "tuned_summary", "name": "Trained search, then one-sentence summary", "place": judged(r["first"], json.loads(tuned.read_text())["place"])})
+    systems.append({"id": "tuned_summary", "name": "Trained search, then one-sentence summary, local 7B model", "place": judged(r["first"], json.loads(tuned.read_text())["place"])})
 (ROOT / "evals/results.json").write_text(json.dumps(
     {"about": "Development cases. place = where the first true match landed, null = not in the top 50. For judges, 2 = in the top 10 but not chosen.",
      "cases": [{"query": c["query"], "answers": sorted(c["answers"]), "cause": c["group"], "title_overlap": c["overlap"]} for c in cases],

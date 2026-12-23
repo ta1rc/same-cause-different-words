@@ -1,6 +1,8 @@
 import numpy as np
+import pytest
 
 from samecause.data import Report
+from samecause import search
 from samecause.search import Search
 
 
@@ -33,3 +35,10 @@ def test_reports_are_read_once(tmp_path):
     model = Letters()
     made(tmp_path, model), made(tmp_path, model)
     assert model.calls == 1
+
+
+def test_missing_data_gives_one_clear_line(tmp_path, monkeypatch):
+    monkeypatch.setattr(search, "ROOT", tmp_path)
+    monkeypatch.setattr("sys.argv", ["samecause", "terminal will not open"])
+    with pytest.raises(SystemExit, match="Not set up yet"):
+        search.main()

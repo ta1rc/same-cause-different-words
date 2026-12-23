@@ -11,7 +11,7 @@ import numpy as np
 
 from build import CHROME, DATA, HERE, arrow, svg, text
 
-TITLE = "Same Cause, Different Words: Evaluating Structured Prompts for Duplicate Bug Report Retrieval"
+TITLE = "Same Cause, Different Words: Structured Prompts and Trained Retrieval for Duplicate Bug Reports"
 AUTHOR = "Nishant Patil"
 DARK, MID, LIGHT, PALE, GRID = "#1b3a57", "#6f8ba3", "#c3cfd9", "#eef2f5", "#d5d9dd"
 
@@ -44,6 +44,10 @@ def gap(a, b):
 search, control, lenses, G, F = old["search"], old["control, learned"], old["all lenses, learned"], blind["G"], blind["F"]
 assert (search == top("B meaning", 1)).all()
 found = top("B meaning", 10)
+tuned_place = json.loads((DATA / "search_tuned.json").read_text())["place"]
+trained = {k: np.array([float(p is not None and p <= k) for p in tuned_place]) for k in (1, 10, 50)}
+whole = np.array(json.loads((DATA / "rerank_tuned.json").read_text())["first"])
+back = int((trained[10] > found).sum()), int((trained[10] < found).sum())
 in_ten = int(found.sum())
 
 
@@ -152,15 +156,15 @@ sims = "".join(f"<tr><td>{name}</td><td>{room['plateau'][k] * 100:.0f}</td><td>{
                for k, name in (("topic", "Topic"), ("function", "Function, 1 end"), ("function, both ends", "Function, 2 ends"), ("function, both ends, two glances", "Function, 2 ends, 2 labels")))
 
 BODY = f"""
-<p class="abs"><b><i>Abstract</i>—Users often describe one software failure in very different words, which makes duplicate reports hard to find. We test whether comparing the structure of reports, through six fixed questions called lenses, finds duplicates better than comparing a plain summary. The study uses 5,740 Visual Studio Code issues and only duplicate links stated by people. We exclude links in which only an automated bot named the match, which make up 60% of the links from a public dataset in the period studied. On {N} development cases, the lenses rank the correct report first in {p1(lenses)}% of cases and a one-sentence summary in {p1(control)}%, so no benefit from the lenses is shown. A stronger language model reading the full reports reaches {p1(F)}%, against {p1(search)}% for embedding search. Of its {N - int(F.sum())} errors, {N - in_ten} occur because search never retrieved the correct report. We also show that a small score margin does not identify the cases worth sending to the stronger model. All results are on development data; a separate set of causes remains unused for a final test.</b></p>
-<p class="abs"><b><i>Index Terms</i>—duplicate bug reports, information retrieval, large language models, re-ranking, label quality</b></p>
+<p class="abs"><b><i>Abstract</i>—Users often describe one software failure in very different words, which makes duplicate reports hard to find. We test whether comparing the structure of reports, through six fixed questions called lenses, finds duplicates better than comparing a plain summary. We then train the search step on past duplicates. The study uses 5,740 Visual Studio Code issues and only duplicate links stated by people. We exclude links in which only an automated bot named the match, which make up 60% of the links from a public dataset in the period studied. On {N} development cases, the lenses rank the correct report first in {p1(lenses)}% of cases and a one-sentence summary in {p1(control)}%, so no benefit from the lenses is shown. A stronger language model reading the full reports reaches {p1(F)}%, against {p1(search)}% for embedding search. Of its {N - int(F.sum())} errors, {N - in_ten} occur because search never retrieved the correct report. Training the embedding model on duplicates from 2018 to 2020 raises Recall@10 from {found.mean() * 100:.1f}% to {trained[10].mean() * 100:.1f}%, with a similar gain on separate validation cases. All results are on development data; a separate set of causes remains unused for a final test.</b></p>
+<p class="abs"><b><i>Index Terms</i>—duplicate bug reports, information retrieval, contrastive learning, large language models, label quality</b></p>
 
 <h2>Introduction</h2>
 <p class="first">After a software release, many users may report the same failure, but not in the same words. In one pair of Visual Studio Code (VS Code) reports, one user says that source control cannot find a git repository [1]. Another says that the terminal will not start because a system library version is missing [2]. The titles share no meaningful word, yet a comment links the reports as duplicates. Both follow the same release on the same older operating system.</p>
 <p>A person can see past the wording to a shared structure: what changed, where it failed, and under what conditions. This paper asks whether a language model can be made to do the same by answering a fixed set of questions about each report.</p>
 <p>The question comes from a broader view of intuition as search. Imagine a large room filled with pages, where a problem can be solved only by finding a few pages and using them in the right order. Trying every combination is impossible, so success depends on deciding what not to examine. Section III makes this idea precise. The rest of the paper tests one part of it: describing an item by its role rather than by its surface.</p>
 <p>The contributions are:</p>
-<ul><li>an analysis of who made the duplicate links in a public dataset, for one three-month period;</li><li>a controlled comparison of structured questions against a plain summary, with the main comparison and success rule fixed in advance;</li><li>an error analysis that separates failures of search from failures of judgment; and</li><li>a simple model showing how label errors limit multi-step search.</li></ul>
+<ul><li>an analysis of who made the duplicate links in a public dataset, for one three-month period;</li><li>a controlled comparison of structured questions against a plain summary, with the main comparison and success rule fixed in advance;</li><li>an error analysis that separates failures of search from failures of judgment;</li><li>a trained retriever that reduces the failures of search, with a procedure that keeps test causes out of training; and</li><li>a simple model showing how label errors limit multi-step search.</li></ul>
 
 <h2>Related Work</h2>
 <p class="first">Cupid [3] combines a large language model with traditional retrieval for duplicate detection, so using a model to rewrite reports is not new. Zhang <i>et al.</i> [4] found that dataset age and the choice of issue tracker affect reported results, and that simple methods remain strong. Jahan and Rahman [5] showed that existing methods perform worse on duplicates whose text differs. Ravfogel <i>et al.</i> [6] found that common embeddings are poorly suited to matching texts by abstract description.</p>
@@ -212,8 +216,12 @@ BODY = f"""
 <p class="first">where {m(sub(i("a"), i("r")))} is the inverse of the number of cases sharing the cause of {m(i("r"))}, and {m(sub(i("w"), n(0)))} trusts search alone. Every case is scored with weights learned without its own cause.</p>
 <h3>Stronger Reader</h3>
 <p class="first">To separate the method from the ability of the small model, Claude Opus 5.6 judged the {in_ten} cases in which the correct report was among the ten candidates. It worked in two settings: from the full reports, cut to 1,500 characters, and from the local model’s summaries. Candidates were shuffled, and issue numbers, links and answers were removed. The other {N - in_ten} cases count as errors.</p>
+<h3>Trained Retriever</h3>
+<p class="first">The embedding model is also trained on pairs of reports that share a cause. For a batch of {m(i("B") + o("=") + n(32))} pairs from different causes, with unit vectors {m(sub(i("q"), i("k")))} for the newer report and {m(sub(i("d"), i("k")))} for the older one, the contrastive loss [15] is</p>
+{eq(o("−") + "<mfrac><mn>1</mn>" + i("B") + "</mfrac><munder><mo>∑</mo>" + i("k") + "</munder><mi>log</mi><mfrac>" + sup(i("e"), row(i("τ"), sub(i("q"), i("k")), o("·"), sub(i("d"), i("k")))) + row("<munder><mo>∑</mo>" + i("l") + "</munder>", sup(i("e"), row(i("τ"), sub(i("q"), i("k")), o("·"), sub(i("d"), i("l"))))) + "</mfrac>" + o(","))}
+<p class="first">averaged with the same loss in the other direction, with {m(i("τ") + o("=") + n(20) + o("."))} Only the top four of the 12 layers are trained, and gradients are computed in slices to fit in memory [16]. The training set has 2,720 causes from January 2018 to September 2020. It uses only links that people had stated by the end of 2020. A cause is removed if any chain of links joins it to a 2021 report. Settings were chosen on 194 validation cases from October to December 2020, before the trained model was scored on any development case. The longer history was added as a candidate after the first validation score.</p>
 <h3>Evaluation</h3>
-<p class="first">The main measure is Acc@1, the share of cases with a correct report in first place. Confidence intervals come from 5,000 paired bootstrap samples of whole causes, because reports of one incident are not independent. For the learned-lens and stronger-reader tests, the main comparison was written down before any result was seen. A method is called better only if the 95% interval lies above zero.</p>
+<p class="first">The main measure is Acc@1, the share of cases with a correct report in first place. Confidence intervals come from 5,000 paired bootstrap samples of whole causes, because reports of one incident are not independent. For the learned-lens, stronger-reader and trained-retriever tests, the main comparison was written down before any result was seen. A method is called better only if the 95% interval lies above zero.</p>
 
 <h2>Results</h2>
 <h3>Retrieval</h3>
@@ -232,14 +240,20 @@ BODY = f"""
 <p class="first">Calling the stronger model only on hard cases would reduce cost. As an exploratory check, we sent it the cases with the smallest score margin between the local method’s first two candidates. Fig. 6 shows no advantage over a random order. Among the {in_ten} cases, local accuracy was 70% for the half with smaller margins and 71% for the other half. The margin is not a useful sign of error here.</p>
 {fig(6, fig_route(), "Accuracy as more cases are sent to the stronger model.")}
 
+<h3>Trained Retriever</h3>
+<p class="first">Most remaining errors come from search, so we trained it. Table VII gives the result. Recall@10, the main measure for this test, rises by {(trained[10] - found).mean() * 100:.1f} points. Training brings {back[0]} of the {N - in_ten} missing reports into the top ten and loses {"none" if not back[1] else back[1]}. In one recovered case, a report of a “forced strikethrough” on a word matches an earlier report that a variable “is marked deprecated”; the match moves from 17th place to third.</p>
+{tab("VII", "Effect of Training the Retriever", "<tr><th>Measure</th><th>Before (%)</th><th>After (%)</th><th>Diff.</th><th>95% interval</th></tr>" + "".join(f"<tr><td>{name}</td><td>{p1(a)}</td><td>{p1(b)}</td>{gap(b, a)}</tr>" for name, a, b in (("Recall@10", found, trained[10]), ("Recall@50", top("B meaning", 50), trained[50]), ("Acc@1", search, trained[1]), ("Acc@1 with summary", control, whole))), "num")}
+<p>The validation cases, which were also used to choose the settings, show a similar gain: Recall@10 rises from 79.4% to 82.5% (+3.1 points, interval +0.5 to +6.2). They do not confirm the gain in Acc@1, which is only +0.5 points there. Training on 2020 alone gave 81.4% on validation, so a longer history helped more than extra passes over the same data. Pairs with little shared wording remain hard, with Recall@10 of {trained[10][low].mean() * 100:.1f}% after training.</p>
+<p>Training did not clearly improve the full pipeline. With the summary step applied to the new candidates, Acc@1 is {p1(whole)}%, against {p1(control)}% before. The trained retriever alone already reaches {p1(trained[1])}%. On an Apple M2 laptop it takes about 0.03 s per report, while the summary step adds about 20 s for a difference of {(whole - trained[1]).mean() * 100:+.1f} points (interval 0.0 to +6.6). Where time or cost matters, the retriever alone is the better choice.</p>
+
 <h2>Discussion</h2>
-<p class="first">Three points follow. First, a plain control matters. Compared with search alone, the lenses might have looked promising; the summary shows that their structure added no measurable value. Second, the first filter sets the limit. Once the reader is strong, most remaining errors come from search. Third, a fixed list asks for facts that people often leave out. Questions chosen to separate the actual candidates may work better, but this was not tested.</p>
+<p class="first">Three points follow. First, a plain control matters. Compared with search alone, the lenses might have looked promising; the summary shows that their structure added no measurable value. Second, the first filter sets the limit. Once the reader is strong, most remaining errors come from search, and training search on past duplicates recovers some of them, at almost no cost per report. Third, a fixed list asks for facts that people often leave out. Questions chosen to separate the actual candidates may work better, but this was not tested.</p>
 <p>The results do not settle the broader idea in Section III. The task needs one matching item and not an ordered chain, and the system learns only the weights of its clues.</p>
 <h2>Threats to Validity</h2>
-<ul><li><i>Development data:</i> the cases were used repeatedly, so the scores may be optimistic. The held-out causes have not been used.</li><li><i>Label errors:</i> links stated by people can be wrong. The author has so far reviewed {pairs_done} of 30 planned pairs.</li><li><i>Prior exposure:</i> the stronger model may have seen these public issues in training.</li><li><i>Shared context:</i> each run of the stronger model judged several cases, and some were related. In the 69 cases without this problem, it scored 88%, against 67% for the local summary method. This check was added after the problem was noticed.</li><li><i>Scope:</i> the study covers one product and three months, and two incidents supply 33 of the {N} cases. Time and cost per report were not measured.</li></ul>
+<ul><li><i>Development data:</i> the cases were used repeatedly, so the scores may be optimistic. The held-out causes have not been used.</li><li><i>Label errors:</i> links stated by people can be wrong. The author has so far reviewed {pairs_done} of 30 planned pairs.</li><li><i>Prior exposure:</i> the stronger model may have seen these public issues in training.</li><li><i>Shared context:</i> each run of the stronger model judged several cases, and some were related. In the 69 cases without this problem, it scored 88%, against 67% for the local summary method. This check was added after the problem was noticed.</li><li><i>Scope:</i> the study covers one product and three months, and two incidents supply 33 of the {N} cases. The trained retriever comes from one training run. Times were measured on one laptop that was running other programs.</li></ul>
 
 <h2>Conclusion</h2>
-<p class="first">Six structured questions were not shown to improve duplicate retrieval over a one-sentence summary. A stronger reader did better, and most of its errors came from search. The next steps are to run the held-out test once with fixed methods, and to train the embedding model on known duplicates so that fewer matches are lost early. Later work will test an evolving record for each cause, and problems whose known solutions come from a different field, which would test the original idea more directly.</p>
+<p class="first">Six structured questions were not shown to improve duplicate retrieval over a one-sentence summary. A stronger reader did better, and most of its errors came from search. Training the embedding model on past duplicates reduced those errors. The next step is to run the held-out test once with fixed methods. Later work will test an evolving record for each cause, and problems whose known solutions come from a different field, which would test the original idea more directly.</p>
 
 <h2 class="plain">References</h2>
 <ol class="refs">
@@ -256,7 +270,9 @@ BODY = f"""
 <li>A. Patil, S. Tao, and A. Jadon, “GitBugs: Bug reports for duplicate detection, retrieval augmented generation, triage, and more,” 2025, <a href="https://arxiv.org/abs/2504.09651">arXiv:2504.09651</a>.</li>
 <li>S. Robertson and H. Zaragoza, “The probabilistic relevance framework: BM25 and beyond,” <i>Found. Trends Inf. Retr.</i>, 2009, <a href="https://doi.org/10.1561/1500000019">doi: 10.1561/1500000019</a>.</li>
 <li>Z. Nussbaum, J. X. Morris, B. Duderstadt, and A. Mulyar, “Nomic Embed: Training a reproducible long context text embedder,” 2024, <a href="https://arxiv.org/abs/2402.01613">arXiv:2402.01613</a>.</li>
-<li>Qwen Team, “Qwen2.5 technical report,” 2024, <a href="https://arxiv.org/abs/2412.15115">arXiv:2412.15115</a>.</li></ol>
+<li>Qwen Team, “Qwen2.5 technical report,” 2024, <a href="https://arxiv.org/abs/2412.15115">arXiv:2412.15115</a>.</li>
+<li>A. van den Oord, Y. Li, and O. Vinyals, “Representation learning with contrastive predictive coding,” 2018, <a href="https://arxiv.org/abs/1807.03748">arXiv:1807.03748</a>.</li>
+<li>L. Gao, Y. Zhang, J. Han, and J. Callan, “Scaling deep contrastive learning batch size under memory limited setup,” 2021, <a href="https://arxiv.org/abs/2101.06983">arXiv:2101.06983</a>.</li></ol>
 """
 CSS = """
 @page { size: 8.5in 11in; margin: .72in .63in .82in; }
@@ -288,7 +304,4 @@ if __name__ == "__main__":
                     f'<body><h1>{TITLE}</h1><p class="author">{AUTHOR}</p><main>{body}</main></body></html>')
     subprocess.run([CHROME, "--headless", "--disable-gpu", "--no-pdf-header-footer", f"--print-to-pdf={HERE / 'samecause-ieee.pdf'}", page.as_uri()],
                    check=True, capture_output=True, timeout=60)
-    chart = fig_errors().replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="680" font-family="Helvetica, Arial, sans-serif" ', 1)
-    chart = chart.replace("<defs>", '<rect width="340" height="94" fill="#fff"/><defs>', 1)
-    (HERE.parent / "docs/outcomes.svg").write_text(chart)
     print("built")

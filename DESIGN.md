@@ -299,7 +299,7 @@ True match in first place, 113 cases, ceiling 0.79:
 - **Toy room** (`scripts/room.py`): 20,000 pages, a hidden chain of six. Labels for what a page does, searched from both ends, solve 86% of rooms after reading 2%; sorting by topic solves none by then. It follows from the assumed label accuracy and is not evidence about real text.
 - **When to call the stronger model** (`scripts/cascade.py`, exploratory): sending the local method's closest calls to Claude does no better than sending random cases (mean lift +0.001). The score gap is not a usable measure of doubt.
 
-The paper is `paper/samecause-ieee.pdf` (IEEE style, `paper/build_ieee.py`). A longer plain version is `paper/samecause-paper.pdf` (`paper/build.py`).
+The paper is `paper/samecause-ieee.pdf` (IEEE style, `paper/build_ieee.py`). Its charts and numbers are drawn from the saved results.
 
 ### Audit before training (23 Dec 2026)
 
@@ -330,6 +330,50 @@ The answers are left as they were, so all scores stay comparable.
 - **Limits:** 113 cases can only show a fairly large effect. The locked causes stay locked.
 
 **Added after the first validation score, before any practice score (23 Dec 2026).** Two passes at 2e-5 moved validation Recall@10 from 0.794 to 0.814. About 600 causes is little to learn from, so one more candidate joins the list: the same training on causes from January 2018 to September 2020, two passes at 2e-5, with the same leak rules. The choice is still made on validation alone.
+
+### Fifth result: a trained search model (23 Dec 2026)
+
+**Validation, 194 cases from October to December 2020:**
+
+| Candidate | First | Top 10 | Top 50 | MRR |
+|---|---|---|---|---|
+| Untouched | 0.459 | 0.794 | 0.897 | 0.570 |
+| Linear layer | 0.433 | 0.763 | 0.871 | 0.550 |
+| Top 4 layers, 2e-5, 2 passes | 0.454 | 0.814 | 0.923 | 0.583 |
+| Top 4 layers, 2e-5, 4 passes | 0.454 | 0.814 | 0.923 | 0.586 |
+| Top 4 layers, 5e-5, 2 passes | 0.459 | 0.809 | 0.928 | 0.587 |
+| Top 4 layers, 5e-5, 4 passes | 0.479 | 0.804 | 0.918 | 0.595 |
+| **Top 4 layers, 2e-5, 2 passes, 2018 to 2020** | 0.464 | **0.825** | 0.923 | 0.589 |
+
+The last one was chosen by the rule. It learned from 2,720 causes (8,044 reports), with 114 causes removed because they touch 2021.
+
+**Practice, 113 cases, one run:**
+
+| | Current search | Untouched, 512 tokens | Trained | Trained minus current |
+|---|---|---|---|---|
+| First place | 0.469 | 0.478 | 0.540 | +0.071 (95% range +0.018 to +0.129) |
+| **Top 10 (main)** | 0.788 | 0.779 | **0.823** | **+0.035 (+0.009 to +0.071)** |
+| Top 50 | 0.876 | 0.876 | 0.903 | +0.027 (-0.017 to +0.065) |
+
+- **By the rule set beforehand, the trained model is better.** It brings 4 of the 24 missing matches into the top 10 and loses none.
+- **Keep the size in view.** Four cases is a small number, and validation agrees on the direction and size (+0.031, +0.005 to +0.062).
+- **The first-place gain needs care.** It is +0.071 here but only +0.005 on validation, so it may be partly luck.
+- **Hard cases stay hard.** With little shared wording, the top 10 rises only from 0.645 to 0.677.
+- **More data helped more than more passes.** Four passes were no better than two, and a higher rate was no better.
+
+**The whole pipeline.** With the summary step reordering the new top 10:
+
+| | First place | Time per report |
+|---|---|---|
+| Old search, then summary | 0.558 | about 20 s |
+| Trained search alone | 0.540 | 0.03 s |
+| Trained search, then summary | 0.566 | about 20 s |
+
+- Trained pipeline minus old pipeline: +0.009 (-0.055 to +0.081). **No clear gain once the summary step runs.**
+- Summary step minus trained search alone: +0.027 (0.000 to +0.066). It costs about 650 times as much time.
+- So the trained search is the sensible default, and the 7B step is optional.
+
+Times are medians from `scripts/speed.py` on an M2 laptop that was also running other programs: 29 ms to turn a report into a vector, 0.5 ms to compare it with 5,740 others, 4.5 s to summarise a report and 15 s to score ten.
 
 ## 7. Structure
 

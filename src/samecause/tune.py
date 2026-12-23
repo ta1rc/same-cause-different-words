@@ -91,3 +91,49 @@ def rate(step: int, total: int, warm: float = 0.1) -> float:
     """Rise for the first tenth, then fall to zero."""
     first = max(1, math.ceil(total * warm))
     return (step + 1) / first if step < first else max(0.0, (total - step) / max(1, total - first))
+
+
+class Given(torch.nn.Module):
+    """Stands in for the model's first part and returns what that part already worked out."""
+    ready = None
+
+    def forward(self, *_, **__):
+        return self.ready
+
+
+class Upper:
+    """The trained top layers only. The frozen part never changes, so its output is worked out once per text and kept."""
+
+    def __init__(self, encoder: Encoder, count: int):
+        self.encoder, net = encoder, encoder.net
+        self.all, self.first = net.layers, net.embeddings
+        self.low, self.top, self.given = net.layers[:-count], net.layers[-count:], Given()
+        self.kept: dict[str, torch.Tensor] = {}
+
+    def prepare(self, texts: list[str], keep: int, size: int = 32) -> None:
+        net = self.encoder.net
+        net.layers = self.low
+        todo = sorted(set(texts) - set(self.kept), key=len)
+        with torch.no_grad():
+            for i in range(0, len(todo), size):
+                b = self.encoder.words(todo[i:i + size], padding=True, truncation=True, max_length=keep, pad_to_multiple_of=64, return_tensors="pt").to(net.device)
+                h = net(**b).last_hidden_state.half().cpu()
+                for text, row, m in zip(todo[i:i + size], h, b["attention_mask"].sum(1).tolist()):
+                    self.kept[text] = row[:m].clone()
+        net.layers = self.all
+
+    def __call__(self, texts: list[str]) -> torch.Tensor:
+        net = self.encoder.net
+        rows = [self.kept[t] for t in texts]
+        longest = -(-max(map(len, rows)) // 64) * 64  # round up, as the tokenizer does
+        h, m = torch.zeros(len(rows), longest, rows[0].shape[1]), torch.zeros(len(rows), longest, dtype=torch.long)
+        for i, row in enumerate(rows):
+            h[i, :len(row)], m[i, :len(row)] = row.float(), 1
+        self.given.ready, m = h.to(net.device), m.to(net.device)
+        net.embeddings, net.layers = self.given, self.top
+        try:
+            out = net(input_ids=torch.zeros_like(m), attention_mask=m).last_hidden_state.float()
+        finally:
+            net.embeddings, net.layers = self.first, self.all
+        w = m.unsqueeze(-1).float()
+        return normalize((out * w).sum(1) / w.sum(1), dim=1)

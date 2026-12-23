@@ -66,7 +66,12 @@ def main() -> None:
     if len(text) < 10:
         raise SystemExit(__doc__)
     if not WEIGHTS.exists():
-        print("No trained model in data/models, so this uses the untouched one.", file=sys.stderr)
-    found = Search(load_reports(ROOT / "data/raw/vscode_2021q1"), WEIGHTS if WEIGHTS.exists() else None).find(text)
+        print("There is no trained model in data/models, so this uses the untouched one.", file=sys.stderr)
+    try:
+        found = Search(load_reports(ROOT / "data/raw/vscode_2021q1"), WEIGHTS if WEIGHTS.exists() else None).find(text)
+    except FileNotFoundError as error:
+        raise SystemExit(f"Not set up yet: {error}. See 'Full setup' in the README.")
+    except ModuleNotFoundError as error:
+        raise SystemExit(f"{error.name} is missing. Run: uv run --group train samecause ...")
     for report, score in found:
         print(f"{score:.2f}  {report.title}\n      https://github.com/microsoft/vscode/issues/{report.number}")

@@ -5,3 +5,6 @@ __pycache__/
 # Holds issue titles, which we do not republish. Rebuild with scripts/make_map.py
 web/map.json
 .pytest_cache/
+# An earlier, longer draft of the paper, kept on this machine only
+paper/samecause-paper.pdf
+paper/paper.html

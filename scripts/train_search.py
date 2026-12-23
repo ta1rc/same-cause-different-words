@@ -16,9 +16,10 @@ import torch
 from plan_training import ROOT, load
 from samecause.evaluate import recall_at_k
 from samecause.training import VALIDATE_FROM, batches
-from samecause.tune import LEARN, Encoder, pair_loss, rate, sliced_step, top_layers
+from samecause.tune import LEARN, Encoder, Upper, pair_loss, rate, sliced_step, top_layers
 
 OUT = ROOT / "data/models"
+CHUNK = 16  # batches whose frozen part is worked out together
 OUT.mkdir(parents=True, exist_ok=True)
 reports, plan = load()
 text = {n: f"{r.title}\n{r.body}" for n, r in reports.items()}
@@ -74,12 +75,18 @@ def tune(speed: float, seed: int, passes: int = 4, train=plan.train, text=text, 
     todo = [batches(train, 32, 1000 * seed + e) for e in range(passes)]
     total, step, start = sum(map(len, todo)), 0, time.time()
     query, document = encoder.prefixes
+    new, old = lambda n: query + text[n][:6000], lambda n: document + text[n][:6000]
+    upper = Upper(encoder, 4)
+    print(f"{len(train)} causes, {total} steps", flush=True)
     for epoch, made in enumerate(todo, 1):
         losses = []
-        for b in made:
+        for i, b in enumerate(made):
+            if i % CHUNK == 0:  # keep only the next few batches in memory
+                upper.kept.clear()
+                upper.prepare([f(n) for later in made[i:i + CHUNK] for pair in later for f, n in zip((new, old), pair)], LEARN)
             for g in optimiser.param_groups:
                 g["lr"] = speed * rate(step, total)
-            losses.append(sliced_step(lambda t: encoder(t, LEARN), [query + text[n][:6000] for n, _ in b], [document + text[o][:6000] for _, o in b]))
+            losses.append(sliced_step(upper, [new(n) for n, _ in b], [old(o) for _, o in b]))
             torch.nn.utils.clip_grad_norm_(trained, 1.0)
             optimiser.step()
             optimiser.zero_grad()
