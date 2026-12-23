@@ -62,14 +62,18 @@ Reproduce with `scripts/profile_data.py` and `scripts/coverage.py`.
 
 5,740 issues, with no gaps in the number range. For each duplicate link inside the window we asked: who said so?
 
-| Evidence | GitBugs links | All links found |
+| Who named the match? | GitBugs links | All links found |
 |---|---|---|
-| A person said it | 239 | 379 |
-| Only a bot suggested it | 382 | 382 |
+| A person | 239 | 379 |
+| Only a bot | 382 | 382 |
 | No clear statement | 12 | 12 |
 | **Total** | **633** | **773** |
 
-**60% of the GitBugs links in this window rest only on VS Code's "Experimental duplicate detection" bot**, which guesses from similar text. Median title overlap is 0.80 for bot-only links and 0.17 for links a person made. **Read the 0.80 with care:** 254 of the 382 bot-only links involve automatic "TS Server fatal error" titles, which are near-identical by design. Among the 82 other bot-only links we scored, the median is 0.11. So bot links are weak evidence because no person confirmed them; we have *not* shown that they reward matching wording. Keyword search in fact scores lower on them (section 6).
+**For 60% of the GitBugs links in this window, only VS Code's "Experimental duplicate detection" bot named the match.** It guesses from similar text and lists up to five candidates.
+
+*Corrected 23 Dec 2026.* We first wrote that these links were "supported only by a bot". That was too strong. The 382 links come from 131 reports, and all 131 were later labelled `*duplicate` (the label was added by a person in 40 and through a bot account in 91). So each is probably a duplicate of *something*. But no comment by a person names which report it matches. In 304 of the 382 links the bot had offered five candidates, and GitBugs often recorded several of them as true.
+
+Median title overlap is 0.80 for bot-only links and 0.17 for links a person made. **Read the 0.80 with care:** 254 of the 382 bot-only links involve automatic "TS Server fatal error" titles, which are near-identical by design. Among the 82 other bot-only links we scored, the median is 0.11. So bot links are weak evidence because no person confirmed them; we have *not* shown that they reward matching wording. Keyword search in fact scores lower on them (section 6).
 
 This covers one window. The bot may not have run in others, so the share must not be quoted for all of GitBugs. A bot-only link can also be correct; it just is not independent evidence.
 
@@ -235,7 +239,7 @@ The control gets search, summary likeness, and the same model score from summari
 | `kind`: looks wrong, behaves wrong, crashes, slow? | The model, from search mistakes |
 | `scope`: one item, some, or everything? | The model, from search mistakes |
 
-The model saw one mistake from each of 15 causes and gave 14 questions. Most only restated the bug; two were general enough to keep, a choice the AI assistant made by reading them. It also suggested "how consistently does it happen?" three times, but the prompt had already named that question, so this does not confirm Nishant's lens independently.
+The model saw one mistake from each of 15 causes and gave 14 questions. Most only restated the bug; two were general enough to keep, chosen by reading them. It also suggested "how consistently does it happen?" three times, but the prompt had already named that question, so this does not confirm Nishant's lens independently.
 
 A new lens is added only if it improves held-out scores by 0.02 on the training causes. Choosing and weighting are repeated without the causes being scored. The clean figure uses only causes that inspired no question. A new lens is called helpful only if its 95% range there is above zero; with about half the causes, only a large effect could show.
 
@@ -297,20 +301,42 @@ True match in first place, 113 cases, ceiling 0.79:
 
 The paper is `paper/samecause-ieee.pdf` (IEEE style, `paper/build_ieee.py`). A longer plain version is `paper/samecause-paper.pdf` (`paper/build.py`).
 
+### Audit before training (23 Dec 2026)
+
+We tried to break the earlier results before building on them.
+
+| Check | Result |
+|---|---|
+| Does "not a duplicate of" count as a duplicate? | One of 113 practice links says "not sure if duplicate". 10 rest only on hedged wording such as "maybe" |
+| Do practice and locked causes join through an older issue? | No, neither directly nor through chains in the 2020 data |
+| Are true matches missing from the answers? | Yes, in 3 practice cases, because the link runs through an older issue. Counting them moves search from 46.9% to 47.8% in first place and from 78.8% to 79.6% in the top 10 |
+| Does PyTorch give the same vectors as Ollama? | Yes, cosine 1.0000 on 256 reports |
+| Did people confirm the "bot-only" links in some other way? | Partly. Section 2 is corrected: the reports were marked as duplicates, but only the bot named the match |
+| Do the 10 links with only hedged wording change the picture? | No. Without them 103 cases remain, every system gains 1 to 2 points and the order is the same |
+
+The answers are left as they were, so all scores stay comparable.
+
+### Training the search model: rules written before any result (23 Dec 2026)
+
+**Question:** search drops the true match in 24 of 113 practice cases. Can it learn from past duplicates to drop fewer?
+
+- **Training data:** 607 causes (1,752 reports) from January to September 2020. Only links people stated by the end of 2020 count; bot links are left out.
+- **No leaks:** a cause is removed if any chain of links joins it to a 2021 report (72 removed). `scripts/plan_training.py` checks this.
+- **Choosing settings:** 194 cases from October to December 2020, never used for training. The practice cases are not used to choose anything.
+- **Candidates:** the current model (`nomic-embed-text-v1.5`) untouched; a linear layer on top of it; and its top 4 of 12 layers trained at a learning rate of 2e-5 or 5e-5, for 2 or 4 passes.
+- **Choice:** best Recall@10 on validation, ties broken by mean reciprocal rank. If the untouched model wins, we say so and stop.
+- **Main comparison:** Recall@10 on the 113 practice cases, chosen model minus current search (0.788), one run, resampling whole causes. It is called better only if the 95% range is above zero.
+- **Also reported:** first place and top 50; low and high title overlap; matches recovered and matches newly lost; the same model untrained at the same 512-token limit; three random seeds; and first place after the summary step reorders the new top 10.
+- **Limits:** 113 cases can only show a fairly large effect. The locked causes stay locked.
+
+**Added after the first validation score, before any practice score (23 Dec 2026).** Two passes at 2e-5 moved validation Recall@10 from 0.794 to 0.814. About 600 causes is little to learn from, so one more candidate joins the list: the same training on causes from January 2018 to September 2020, two passes at 2e-5, with the same leak rules. The choice is still made on validation alone.
+
 ## 7. Structure
 
     ingest -> audit -> percept -> index -> retrieve -> verify -> report
                           \_________ eval harness _________/
 
 Each arrow is a typed record saved to disk with its model and prompt version, so any stage can be rerun or replaced alone.
-
-| Nishant | AI assistant |
-|---|---|
-| Label pairs and write percepts by hand | Data loading and storage |
-| Final percept fields and the costs | Model calls, retries, caching |
-| Recall@k, bootstrap, the decision rule | BM25 and embedding indexes |
-| Read every failure and name its type | API, demo page, test scaffolding |
-| Write the conclusions | Review and challenge them |
 
 ## 8. Order
 

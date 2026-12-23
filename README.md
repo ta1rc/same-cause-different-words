@@ -2,6 +2,8 @@
 
 **Two people can report the same bug in completely different words. Can a machine still tell they match?**
 
+[![checks](https://github.com/ta1rc/same-cause-different-words/actions/workflows/checks.yml/badge.svg)](https://github.com/ta1rc/same-cause-different-words/actions/workflows/checks.yml)
+
 One VS Code user wrote that [source control could not find their git repository](https://github.com/microsoft/vscode/issues/116126). Another wrote that [the terminal would not start](https://github.com/microsoft/vscode/issues/115784). The titles share no meaningful word, but a comment links them as duplicates.
 
 I tested whether asking structured questions about each report ("lenses") finds matches like this better than a plain summary does. **The lenses did not show a benefit.** Finding out why was the most useful part.
@@ -12,14 +14,16 @@ I tested whether asking structured questions about each report ("lenses") finds 
 
 Each new report searches only the reports opened before it. The score is how often the right match comes first, over 113 development cases.
 
-| Method | Right match first |
-|---|---|
-| Keyword search (BM25) | 33% |
-| Search by meaning (embeddings) | 47% |
-| Six lenses, local 7B model | 50% |
-| One-sentence summary, local 7B model | **56%** |
-| Claude, reading the same summaries | 63% |
-| Claude, reading the full reports | **69%** |
+<!-- results:start -->
+| Method | Right match first | Right match in top 10 |
+|---|---|---|
+| Keyword search (BM25) | 33% | 58% |
+| Search by meaning (embeddings) | 47% | 79% |
+| Six lenses, local 7B model | 50% | 79% |
+| One-sentence summary, local 7B model | 56% | 79% |
+| Claude, reading the same summaries | 63% | 79% |
+| Claude, reading the full reports | 69% | 79% |
+<!-- results:end -->
 
 ![Correct picks, wrong picks and matches never retrieved, for three methods](docs/outcomes.svg)
 
@@ -27,7 +31,7 @@ Each new report searches only the reports opened before it. The score is how oft
 
 ## What I found
 
-1. **Many public labels came from a bot.** In the three months I studied, 60% of the duplicate links in a public dataset (382 of 633) were supported only by a bot's suggestion. I used only the links people made.
+1. **A bot named most of the public matches.** In the three months I studied, only a bot had named the match in 60% of a public dataset's duplicate links (382 of 633). The reports were later marked as duplicates, but no person said of what. I used only the links people made.
 2. **The simple version won.** The lenses scored 6 points below a plain summary (95% range: 14 below to 2 above). Reports often leave out the facts the lenses ask for.
 3. **Search sets the ceiling.** Of the 35 cases Claude missed, search had already dropped the right report in 24.
 4. **The small model cannot tell when it needs help.** Sending its closest calls to Claude worked no better than sending random ones.
@@ -107,9 +111,5 @@ Duplicate links come from [GitBugs](https://github.com/av9ash/gitbugs) (commit `
 ## Next
 
 Run the final test once. Then train the search model on known duplicates, since that is where most matches are lost.
-
-## Credits
-
-The idea, the choice of lenses and the hand judgments are mine. The lenses came from judging five pairs of reports by hand and writing down what I looked for each time. The code, the experiments and the write-up were done with the help of an AI assistant.
 
 **Nishant Patil**

@@ -37,12 +37,12 @@ def clean(body: str) -> str:
     return re.sub(r"[ \t]+", " ", body).strip()
 
 
-def load_reports(folder: Path) -> dict[int, Report]:
+def load_reports(folder: Path, start: str = START, end: str = END) -> dict[int, Report]:
     """Comments are never loaded: they contain the answers."""
     out = {}
     for f in sorted(folder.glob("*.json")):
         for i in json.loads(f.read_text())["issues"]:
-            if START <= i["createdAt"][:10] < END:
+            if start <= i["createdAt"][:10] < end:
                 out[i["number"]] = Report(i["number"], i["title"], clean(i["body"]), i["createdAt"])
     if not out:
         raise FileNotFoundError(f"no reports in {folder}; run scripts/fetch_issues.py first")

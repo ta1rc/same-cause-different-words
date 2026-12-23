@@ -11,7 +11,8 @@ GitHub's own "marked as duplicate" events are also read; this window has none.
 import collections, csv, json, re, sys
 from pathlib import Path
 
-HOME = "microsoft/vscode"
+from samecause.links import HOME, statements
+
 START, END = "2021-01-01", "2021-04-01"
 src, gb, out = map(Path, sys.argv[1:4])
 issues, absent = {}, set()
@@ -30,26 +31,9 @@ print("empty bodies", sum(not (i["body"] or "").strip() for i in pool.values()),
 dup = {n for n, i in pool.items() if any(l["name"] == "*duplicate" for l in i["labels"]["nodes"])}
 print("labelled *duplicate", len(dup))
 
-REF = re.compile(r"\b(?:duplicates?|dup|dupe)\b(?:[^\n#]{0,25}?|\s{1,4})(?:https?://(?:www\.)?github\.com/([\w.-]+/[\w.-]+)/issues/(\d+)|([\w.-]+/[\w.-]+)?#(\d+))", re.I)
-ANY = re.compile(r"(?:github\.com/microsoft/vscode/issues/|(?<![\w/])#)(\d+)", re.I)
-STAFF = {"OWNER", "MEMBER", "COLLABORATOR", "CONTRIBUTOR"}
 ev = collections.defaultdict(set); other_repo = 0; older = set()
 for n, i in pool.items():
-    refs = []
-    for t in i["timelineItems"]["nodes"]:
-        c = (t or {}).get("canonical") or {}
-        if c: refs.append(("staff", c["repository"]["nameWithOwner"].lower(), c["number"]))
-    for c in i["comments"]["nodes"]:
-        if "Experimental duplicate detection" in c["body"]:
-            refs += [("bot", HOME, int(x)) for x in ANY.findall(c["body"])]
-            continue
-        who = "staff" if c["authorAssociation"] in STAFF else "user"
-        text = "\n".join(l for l in c["body"].splitlines() if not l.startswith(">"))
-        for m in REF.finditer(text):
-            refs.append((who, (m[1] or m[3] or HOME).lower(), int(m[2] or m[4])))
-        # "Closing in favour of #123 /duplicate": the command and the number are apart
-        nums = set(ANY.findall(text))
-        if re.search(r"(?m)(^|\s)/duplicate\b", text) and len(nums) == 1: refs.append((who, HOME, int(*nums)))
+    refs = [(x.who, x.repo, x.number) for x in statements(i)]
     for kind, repo, m in refs:
         if kind == "bot" and m != n and m in pool: ev[min(n, m), max(n, m)].add("bot")
         elif kind == "bot": continue

@@ -103,7 +103,7 @@ def fig_sim():
 
 def fig_labels():
     b, x = "", 20
-    for n, name, c, ink in ((382, "Only a bot suggested it", RED, "#fff"), (239, "A person said it", BLUE, "#fff"), (12, "", LINE, INK)):
+    for n, name, c, ink in ((382, "Only a bot named the match", RED, "#fff"), (239, "A person named it", BLUE, "#fff"), (12, "", LINE, INK)):
         w = n / 633 * 640
         b += f'<rect x="{x:.1f}" y="10" width="{w - 2:.1f}" height="44" fill="{c}"/>'
         if name:
@@ -191,7 +191,7 @@ th {{ text-align: left; border-bottom: 1.2pt solid {INK}; padding: 3pt 7pt 3pt 0
 <p class="by"><b>Nishant Patil</b> &nbsp;·&nbsp; 23 December 2026 &nbsp;·&nbsp; Working paper, development results</p>
 
 <div class="abs"><p><b>Summary.</b> Two people can describe one software failure in completely different words. This project asks whether a machine finds the match better by looking at the <i>structure</i> of a report than at its wording. The question comes from a larger idea about intuition: how to find the few useful pages in a room holding billions.</p>
-<p>I tested it on 5,740 public VS Code reports. My structured questions, called lenses, were not shown to beat a plain one-sentence summary (50% against 56% of cases with the right match first). A stronger model reading the full reports reached {right / N:.0%}, where search alone reached 47%. Most of its remaining misses were lost earlier, by search. I also found that 60% of the duplicate links in the public dataset, for this period, came only from a bot.</p>
+<p>I tested it on 5,740 public VS Code reports. My structured questions, called lenses, were not shown to beat a plain one-sentence summary (50% against 56% of cases with the right match first). A stronger model reading the full reports reached {right / N:.0%}, where search alone reached 47%. Most of its remaining misses were lost earlier, by search. I also found that for 60% of the duplicate links in the public dataset, in this period, only a bot had named the match.</p>
 <p>These are practice results. A separate set of causes is locked and has not been used.</p></div>
 
 <h2>1. The idea: a room full of pages</h2>
@@ -228,8 +228,8 @@ th {{ text-align: left; border-bottom: 1.2pt solid {INK}; padding: 3pt 7pt 3pt 0
 
 <h2>3. The data, and who made the labels</h2>
 <p>I began with GitBugs [9], a public set of bug reports with duplicate links. Only 371 of its 8,645 VS Code links (4%) had both reports in the file, so searching it would fail for the wrong reason. I used the links as leads and fetched every VS Code issue from January to March 2021 instead: 5,740 reports.</p>
-<p>I then checked who had said that each pair matched.</p>
-<figure>{fig_labels()}<figcaption><b>Figure 3. Who made the 633 GitBugs links in this period.</b> VS Code ran an experimental bot that guessed duplicates from similar text. Its guesses were recorded beside human decisions.</figcaption></figure>
+<p>I then checked who had named the match in each pair.</p>
+<figure>{fig_labels()}<figcaption><b>Figure 3. Who made the 633 GitBugs links in this period.</b> VS Code ran an experimental bot that guessed duplicates from similar text. The reports were later marked as duplicates, but no person said of what.</figcaption></figure>
 <p>A bot's guess can be right, but it is not independent evidence. I therefore used only the 379 links made by people, including 140 that GitBugs does not contain. Two cautions apply. This covers three months, not the whole dataset. And I have <i>not</i> shown that the bot links favour matching wording: many come from automatic crash reports whose titles are nearly identical by design.</p>
 <p>Reports with one cause were kept together, giving 62 causes for development and 130 locked for a final test. The development set has {N} cases. Titles share under 20% of their words in 62 of them.</p>
 
@@ -270,9 +270,6 @@ th {{ text-align: left; border-bottom: 1.2pt solid {INK}; padding: 3pt 7pt 3pt 0
 <h2>8. What comes next</h2>
 <ol><li><b>Run the locked test once,</b> with the methods fixed in advance.</li><li><b>Improve search first,</b> since that is where most matches are lost. The embedding model has never been taught which reports share a cause. Training it on past matches would move those reports closer together and keep lookup fast.</li><li><b>Build a memory that grows.</b> Today each report is compared with a pile of old ones. A case file for each cause could collect the different ways people describe it (Figure 9). The main danger is that one wrong merge misleads later decisions.</li><li><b>Return to the room.</b> Build a small one with real problems and known, disguised solutions, then test whether "what it does" labels find them better than ordinary search. This is the test of the original idea.</li></ol>
 <figure>{fig_casefile()}<figcaption><b>Figure 9. A growing case file for each cause.</b> Proposed, not built.</figcaption></figure>
-
-<h2>Contributions and use of AI</h2>
-<p>The room, the lenses and the question behind this project are mine, as are the hand judgments. An AI assistant was used to write the code, run the experiments, draw the figures and draft the text.</p>
 
 <h2>References</h2><ol class="refs">
 <li>S. Even and O. Goldreich. <a href="https://doi.org/10.1016/0196-6774(81)90029-8">The minimum-length generator sequence problem is NP-hard.</a> Journal of Algorithms, 1981.</li>

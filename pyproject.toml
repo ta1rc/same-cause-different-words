@@ -1,14 +1,32 @@
 [project]
 name = "samecause"
 version = "0.1.0"
-description = "Find feedback with the same cause when the words differ"
+description = "Find bug reports with the same cause when the words differ"
+readme = "README.md"
+authors = [{ name = "Nishant Patil" }]
 requires-python = ">=3.11"
 dependencies = [
     "numpy>=2.4.6",
 ]
 
+[project.scripts]
+samecause = "samecause.search:main"
+
 [dependency-groups]
 dev = ["pytest>=8"]
+train = [
+    "torch>=2.16.0",
+    "transformers>=5.27.1",
+]
+
+[tool.uv.sources]
+# Linux only: the CPU build is far smaller than the default one. Macs already get the right build.
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [build-system]
 requires = ["hatchling"]
