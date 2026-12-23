@@ -72,7 +72,7 @@ Every new report searches only the reports opened before it, as it would on the 
 
 ## What I found
 
-1. **Training search on past duplicates works.** The right match reaches the top 10 in 82% of cases, up from 79% (+3.5 points, 95% range +0.9 to +7.1). It brought back 4 lost matches and lost none. The gain was similar (+3.1) on the 194 separate cases used to choose the settings.
+1. **Training search on past duplicates works.** The right match reaches the top 10 in 82% of cases, up from 79% (+3.5 points, 95% range +0.9 to +7.1). It brought back 4 lost matches and lost none, and two repeat runs with different random seeds gave the same result. On the 194 separate cases used to choose the settings, the three runs gained 1.5 to 3.1 points.
 
    > *"Forced strikethrough on the word 'name' in console.log"* and *"Global variable `name` is marked deprecated"* are [one](https://github.com/microsoft/vscode/issues/117392) [problem](https://github.com/microsoft/vscode/issues/114725). The match moved from 17th place to 3rd.
 
@@ -187,7 +187,7 @@ Python with PyTorch and Hugging Face Transformers for training, NumPy for search
 ## Limits
 
 - The practice cases were used many times, so scores may be a little high. The trained model was scored on them only after its settings were chosen.
-- The gain in first place was large here but close to zero on the separate validation cases, so it may be partly luck. The trained scores come from one training run so far.
+- The gain in first place was 6 to 7 points here but only 0.5 to 1.5 on the separate validation cases, so it may be partly luck.
 - Pairs with little shared wording are still hard: 68% reach the top 10, against 100% of the rest.
 - I have checked 7 of 30 planned pairs by hand. Some links made by people may be wrong.
 - Claude may have seen these public issues in training.

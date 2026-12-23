@@ -359,7 +359,18 @@ The last one was chosen by the rule. It learned from 2,720 causes (8,044 reports
 - **Keep the size in view.** Four cases is a small number, and validation agrees on the direction and size (+0.031, +0.005 to +0.062).
 - **The first-place gain needs care.** It is +0.071 here but only +0.005 on validation, so it may be partly luck.
 - **Hard cases stay hard.** With little shared wording, the top 10 rises only from 0.645 to 0.677.
-- **More data helped more than more passes.** Four passes were no better than two, and a higher rate was no better.
+- **More passes did not help.** Four were no better than two, and a higher rate was no better. The longer history scored best in this table, but its third seed (0.809, below) is under the 2020-only run (0.814), so its benefit is not clear.
+
+**Three random seeds.** The published model is seed 0, fixed before the repeats ran.
+
+| Seed | Practice first | Practice top 10 | Practice top 50 | Validation first | Validation top 10 |
+|---|---|---|---|---|---|
+| Untouched | 0.469 | 0.788 | 0.876 | 0.459 | 0.794 |
+| **0 (published)** | 0.540 | 0.823 | 0.903 | 0.464 | 0.825 |
+| 1 | 0.531 | 0.823 | 0.920 | 0.469 | 0.825 |
+| 2 | 0.531 | 0.823 | 0.920 | 0.474 | 0.809 |
+
+Every seed recovers the same 4 practice cases in the top 10 and loses none. On validation the top-10 gain is +0.031, +0.031 and +0.015. The untouched practice row is the current search, as in the main comparison.
 
 **The whole pipeline.** With the summary step reordering the new top 10:
 
