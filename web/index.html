@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Samecause</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&display=swap">
+<link rel="stylesheet" href="/story.css">
+<script type="importmap">{"imports": {"three": "/vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<a class="skip" href="#live">Skip to the search</a>
+<canvas id="scene" aria-hidden="true"></canvas>
+<header><a class="name" href="#story">Samecause</a><nav><a href="#live">Try it</a><a href="#proof">Results</a></nav></header>
+<main>
+  <section id="story">
+    <div class="stage">
+      <div class="say hero" data-say="hero"><h1><span>Different words.</span><span>Same problem?</span></h1><p>Samecause reads a complaint and finds older ones with the same cause. Scroll to see how.</p></div>
+      <div class="say low" data-say="problem"><h2>Two people hit the same bug.</h2><p>They described it differently. Search for the words of the first, and the second is not in the top ten results.</p></div>
+      <img id="drawing" src="/sketch.jpg" alt="Hand drawing: an event enters a window, passes through a tube of five filters and a lens, and reaches a thinking retina." width="1290" height="625">
+      <div class="say low" data-say="sketch"><h2>The idea began as a drawing.</h2><p>February 2026. An event enters on the left. Filters strip it down until something at the end can recognise it.</p></div>
+      <div class="say low" data-say="tube"><h2>So we built the tube.</h2><p>One new complaint goes in. Each filter removes older complaints that do not fit it.</p></div>
+      <div class="say" data-say="window"><h2>The window takes in the complaint.</h2><p>Only what the person wrote. They clicked Open File in VS Code, and the wrong file opened.</p></div>
+      <div class="say" data-say="percept"><h2>Under the words are the facts.</h2><p>What happened, under what conditions, and what was left out. This is the percept. The light at the back is the cause, which nobody can see yet.</p></div>
+      <div class="say" data-say="meaning"><h2>Filter one: is it about the same thing?</h2><p>There are <span class="older">5,740</span> older complaints. The ten closest in meaning get through.</p></div>
+      <div class="say" data-say="happened"><h2>Filter two: what actually happened?</h2><p>An AI model compares each of the ten. Eight describe something else.</p>
+        <dl><dt>New complaint</dt><dd>A different file opened</dd><dt>True match</dt><dd>The wrong file opened</dd></dl></div>
+      <div class="say" data-say="when"><h2>Filter three: under what conditions?</h2><p>Both pass, with the same score. On this one the filter cannot separate them.</p>
+        <dl><dt>New complaint</dt><dd>Lately, from the changed files</dd><dt>True match</dt><dd>Two changed files, Open File in the second</dd></dl></div>
+      <div class="say" data-say="retina"><h2>The thinking retina picks one.</h2><p>On a tie, the one closer in meaning wins. Here that was right: a person had already confirmed this pair.</p></div>
+      <div class="say end" data-say="match"><h2><span>Different words.</span><span>Same problem.</span></h2><p>Two complaints, one cause to fix.</p></div>
+      <div class="say live" data-say="live">
+        <h2>Now try one of yours.</h2>
+        <form id="ask"><label for="text">What went wrong in VS Code, and when?</label>
+          <textarea id="text" rows="3" minlength="10" maxlength="4000" required placeholder="Terminal will not start after updating to 1.53"></textarea>
+          <button>Find matches</button></form>
+        <p id="status" role="status"></p><ol id="found"></ol>
+        <p class="hint">This runs filter one. Each point is a real complaint. Drag to turn the map.</p>
+      </div>
+      <div id="tags" aria-hidden="true"><span data-x="start" data-top>New complaint</span><span data-x="window">Window</span><span data-x="meaning" data-top>1. Same meaning?</span><span data-x="happened">2. What happened?</span><span data-x="when" data-top>3. What conditions?</span><span data-x="gap">Missing facts (not built yet)</span><span data-x="lens" data-top>Lens</span><span data-x="retina">Thinking retina</span></div>
+      <div id="bar" inert><ol id="parts"><li><button data-t="6.6" data-from="0">Window</button></li><li><button data-t="8.2" data-from="7.2">Percept</button></li><li><button data-t="10.9" data-from="9.2">Meaning</button></li><li><button data-t="13" data-from="11.5">What happened</button></li><li><button data-t="14.9" data-from="13.7">Conditions</button></li><li><button data-t="17.1" data-from="15.7">Retina</button></li></ol>
+        <p><strong id="left">5,740</strong> still possible</p></div>
+      <p id="tip" hidden></p>
+    </div>
+    <i id="live"></i>
+  </section>
+  <section id="proof">
+    <h2>Every filter can be swapped.</h2>
+    <p class="lead">That is how we improve it: change one filter, then test again. We tried two versions of filter one on complaints whose match a person had already confirmed. Each dot is one complaint. Filled means the match was in the first ten.</p>
+    <div class="tests" id="tests"></div>
+    <div id="lensResult"></div>
+    <div class="state"><div><h3>Working now</h3><p>The window, all three filters and the final choice.</p></div><div><h3>Not built yet</h3><p>A filter for missing facts, an honest "not sure" answer, and buckets that collect every complaint with one cause.</p></div></div>
+    <p><a class="go" href="/compare">Compare complaints side by side</a></p>
+    <p class="note">The results in the story are real, but we wrote the short facts on the layers by hand. In its own version, the AI added a version number and a system that the complaint never mentions. We still have to fix that. Distances on the map are approximate.</p>
+  </section>
+</main>
+<script src="/vendor/gsap.min.js"></script>
+<script src="/vendor/ScrollTrigger.min.js"></script>
+<script type="module" src="/story.js"></script>
+</body>
+</html>

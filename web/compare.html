@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Samecause</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/compare.css">
+</head>
+<body>
+<header>
+  <a class="name" href="/" id="top">Samecause</a>
+  <a href="#results">How well it works</a>
+</header>
+<main>
+  <section class="stage" aria-labelledby="headline">
+    <h1 id="headline"><span>Different words.</span> <span>Same problem?</span></h1>
+    <p>Pick a real complaint about VS Code. Samecause looks through <span id="pool">thousands of</span> others for one with the same cause.</p>
+  </section>
+
+  <section class="work">
+    <div class="complaint">
+      <h2>The new complaint</h2>
+      <div class="choose" role="group" aria-label="Where the complaint comes from">
+        <button type="button" id="useReal" aria-pressed="true">Choose a real one</button>
+        <button type="button" id="useOwn" aria-pressed="false">Write your own</button>
+      </div>
+      <div id="realBox"><label for="picker">Real complaint</label><select id="picker"></select></div>
+      <form id="ownBox" hidden>
+        <label for="own">What went wrong, and when?</label>
+        <textarea id="own" rows="5" minlength="10" maxlength="4000" required placeholder="After the update, typing ! in an HTML file no longer brings up a suggestion."></textarea>
+        <button class="main" type="submit">Find matches</button>
+      </form>
+      <article id="report" hidden><h3></h3><p class="body"></p><a target="_blank" rel="noopener">Open on GitHub</a></article>
+      <div class="reading" id="reading" hidden>
+        <h3>Read through the two lenses</h3>
+        <dl><dt>What actually happened</dt><dd id="happened"></dd><dt>Under what conditions</dt><dd id="conditions"></dd></dl>
+        <p class="note">An AI wrote this and can invent details. Check it against the complaint.</p>
+      </div>
+    </div>
+
+    <div class="suspects">
+      <h2>Possible matches</h2>
+    <figure class="pair" id="pair" data-state="idle">
+      <div class="discs" aria-hidden="true"><i class="disc new"></i><i class="disc old"></i></div>
+      <figcaption>
+        <p class="side"><span class="key new"></span><span id="leftTitle"></span></p>
+        <p class="side"><span class="key old"></span><span id="rightTitle"></span></p>
+      </figcaption>
+      <p class="closeness" id="closeness" aria-live="polite"></p>
+    </figure>
+      <div class="lenses" role="group" aria-label="Order the matches by">
+        <button type="button" data-lens="words" aria-pressed="false">Same words</button>
+        <button type="button" data-lens="meaning" aria-pressed="true">Same meaning</button>
+        <button type="button" data-lens="cause" aria-pressed="false">Same cause</button>
+      </div>
+      <p id="explain"></p>
+      <p id="status" role="status"></p>
+      <ol id="list"></ol>
+      <button type="button" class="main" id="reveal" hidden>Show the confirmed match</button>
+      <p id="answer" role="status"></p>
+    </div>
+  </section>
+
+  <section class="results" id="results">
+    <h2>How well it works</h2>
+    <p>Each complaint has a match that a person confirmed. How often does it appear in the first ten results?</p>
+    <div class="scroll"><table><thead><tr><th scope="col">Complaints</th><th scope="col">Tested</th><th scope="col">Same words</th><th scope="col">Same meaning</th></tr></thead><tbody id="table"></tbody></table></div>
+    <h3>How often is it the very first result?</h3>
+    <div id="first"></div>
+    <p class="note">These are practice cases, used while building. The final test cases stay locked until the design is finished.</p>
+  </section>
+</main>
+<script src="/compare.js"></script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+[project]
+name = "samecause"
+version = "0.1.0"
+description = "Find feedback with the same cause when the words differ"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=2.4.6",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

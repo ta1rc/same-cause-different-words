@@ -1,0 +1,7 @@
+data/
+.venv/
+__pycache__/
+.DS_Store
+# Holds issue titles, which we do not republish. Rebuild with scripts/make_map.py
+web/map.json
+.pytest_cache/

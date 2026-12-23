@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Judge the pairs</title>
+<style>
+:root { color-scheme: dark; --ink: #f4f1ea; --soft: #a9abb3; --line: #3a3c43; --light: #ffb066; }
+* { box-sizing: border-box; } body { margin: 0; background: #0b0c0e; color: var(--ink); font: 1.125rem/1.55 "Host Grotesk", system-ui, sans-serif; }
+main { max-width: 68rem; margin: 0 auto; padding: 2rem clamp(1.25rem, 5vw, 3rem) 5rem; }
+h1 { margin: 0; font-size: 2rem; font-weight: 500; letter-spacing: -.02em; line-height: 1.15; } p { margin: .5rem 0 0; }
+.soft { color: var(--soft); } #grid { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1.5rem 0 2.5rem; }
+button { font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--line); background: none; border-radius: .5rem; padding: .7rem 1.2rem; }
+button:hover { border-color: var(--ink); } :focus-visible { outline: 3px solid var(--light); outline-offset: 2px; }
+#grid button { width: 2.75rem; height: 2.75rem; padding: 0; font-size: 1rem; } #grid .done { background: #2c2d32; } #grid [aria-current] { border: 2px solid var(--light); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; margin-top: 1.5rem; } h2 { margin: 0; font-size: 1.25rem; font-weight: 500; }
+.two p { font-size: 1.25rem; line-height: 1.5; } #words { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+details { margin-top: 1rem; } summary { cursor: pointer; padding: .4rem 0; } pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 1rem/1.5 inherit; font-family: inherit; color: var(--soft); max-height: 24rem; overflow: auto; }
+form { margin-top: 2.5rem; } fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .75rem; } legend { padding: 0 0 .75rem; font-weight: 500; }
+fieldset label { display: flex; gap: .6rem; align-items: center; border: 1px solid var(--line); border-radius: .5rem; padding: .75rem 1.25rem; cursor: pointer; } fieldset label:has(:checked) { border-color: var(--light); background: #2a2018; } input { accent-color: var(--light); width: 1.1rem; height: 1.1rem; }
+.why { display: block; margin: 1.5rem 0 .5rem; font-weight: 500; } textarea { width: 100%; font: inherit; color: inherit; background: #17181c; border: 1px solid #6d7078; border-radius: .5rem; padding: .8rem 1rem; }
+.row { display: flex; gap: .75rem; align-items: center; margin-top: 1rem; flex-wrap: wrap; } .save { background: var(--ink); color: #0b0c0e; border-color: var(--ink); font-weight: 500; }
+@media (max-width: 700px) { .two { grid-template-columns: 1fr; gap: 1.75rem; } }
+</style></head><body><main>
+<h1>Do these two have the same cause?</h1><p class="soft">Ask yourself: would one fix solve both? "Can't tell" is a real answer. The labels stay hidden until you finish.</p>
+<nav id="grid" aria-label="Pairs"></nav>
+<section id="pair" tabindex="-1" style="outline:none"><h2 id="head"></h2>
+<div class="two"><div><h2>Newer complaint</h2><p id="a"></p><details><summary>Read the original</summary><pre id="oa"></pre></details></div>
+<div><h2>Older complaint</h2><p id="b"></p><details><summary>Read the original</summary><pre id="ob"></pre></details></div></div>
+<p id="words" class="soft"></p>
+<form id="form"><fieldset><legend>Your answer</legend><label><input type="radio" name="v" value="same" required>Same cause</label><label><input type="radio" name="v" value="different">Different</label><label><input type="radio" name="v" value="unsure">Can't tell</label></fieldset>
+<label class="why" for="why">What convinced you?</label><textarea id="why" rows="2" minlength="5" maxlength="1000" required></textarea>
+<div class="row"><button class="save">Save and go on</button><button type="button" id="back">Back</button><span id="status" role="status" class="soft"></span></div></form></section>
+</main><script>
+const $ = id => document.getElementById(id); let data, at = 0
+const count = () => Object.keys(data.answers).length
+function show(i) {
+  at = i; const p = data.pairs[i], done = data.answers[p.id]
+  $('head').textContent = `Pair ${p.id} of ${data.pairs.length}`; $('a').textContent = p.a; $('b').textContent = p.b; $('words').textContent = p.words
+  p.originals.forEach((o, k) => { $(k ? 'ob' : 'oa').textContent = `${o.title}\n${o.date}\n\n${o.body}` }); document.querySelectorAll('details').forEach(d => { d.open = false })
+  $('form').reset(); $('why').value = done?.reason ?? ''; if (done) document.querySelector(`[value=${done.verdict}]`).checked = true
+  $('back').disabled = i === 0
+  $('grid').replaceChildren(...data.pairs.map((q, k) => { const b = document.createElement('button'), d = data.answers[q.id]; b.textContent = q.id; b.className = d ? 'done' : ''; b.ariaLabel = `Pair ${q.id}${d ? ', answered' : ''}`; if (k === i) b.ariaCurrent = 'true'; b.onclick = () => show(k); return b }))
+}
+$('back').onclick = () => show(at - 1)
+$('form').onsubmit = async e => { e.preventDefault(); const p = data.pairs[at], answer = { verdict: new FormData(e.target).get('v'), reason: $('why').value.trim() }
+  try { const r = await fetch('/api/judge', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: p.id, ...answer }) }); if (!r.ok) throw Error((await r.json()).error)
+    data.answers[p.id] = answer; const next = data.pairs.findIndex((q, k) => k > at && !data.answers[q.id]), any = data.pairs.findIndex(q => !data.answers[q.id])
+    show(next >= 0 ? next : any >= 0 ? any : at); $('status').textContent = any < 0 ? 'All 30 are saved. Tell Claude you are done.' : `Saved. ${count()} of ${data.pairs.length} done.`; $('pair').focus({ preventScroll: true }); scrollTo(0, 0)
+  } catch (error) { $('status').textContent = `Not saved: ${error.message}. Your answer is still here, so try again.` } }
+fetch('/api/pairs').then(r => r.json()).then(d => { data = d; const n = d.pairs.findIndex(p => !d.answers[p.id]); show(n < 0 ? 0 : n); $('status').textContent = `${count()} of ${d.pairs.length} done.` })
+  .catch(() => { $('head').textContent = 'The pairs did not load. Refresh the page.' })
+</script></body></html>
