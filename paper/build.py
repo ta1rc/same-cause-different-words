@@ -272,7 +272,7 @@ th {{ text-align: left; border-bottom: 1.2pt solid {INK}; padding: 3pt 7pt 3pt 0
 <figure>{fig_casefile()}<figcaption><b>Figure 9. A growing case file for each cause.</b> Proposed, not built.</figcaption></figure>
 
 <h2>Contributions and use of AI</h2>
-<p>The room, the lenses and the question behind this project are mine, as are the hand judgments. An AI assistant, Claude, wrote the code, ran the experiments, drew the figures and drafted this paper from our discussions. Claude was also the stronger model tested in Section 5, so that result especially deserves an independent repeat.</p>
+<p>The room, the lenses and the question behind this project are mine, as are the hand judgments. An AI assistant was used to write the code, run the experiments, draw the figures and draft the text.</p>
 
 <h2>References</h2><ol class="refs">
 <li>S. Even and O. Goldreich. <a href="https://doi.org/10.1016/0196-6774(81)90029-8">The minimum-length generator sequence problem is NP-hard.</a> Journal of Algorithms, 1981.</li>

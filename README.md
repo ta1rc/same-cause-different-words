@@ -110,6 +110,6 @@ Run the final test once. Then train the search model on known duplicates, since 
 
 ## Credits
 
-The idea, the choice of lenses and the hand judgments are mine. I used Claude (Anthropic) to write the code, run the experiments and draft the paper and this README. Claude is also the stronger model in the results, so that result should be repeated independently.
+The idea, the choice of lenses and the hand judgments are mine. The lenses came from judging five pairs of reports by hand and writing down what I looked for each time. The code, the experiments and the write-up were done with the help of an AI assistant.
 
 **Nishant Patil**

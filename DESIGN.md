@@ -235,7 +235,7 @@ The control gets search, summary likeness, and the same model score from summari
 | `kind`: looks wrong, behaves wrong, crashes, slow? | The model, from search mistakes |
 | `scope`: one item, some, or everything? | The model, from search mistakes |
 
-The model saw one mistake from each of 15 causes and gave 14 questions. Most only restated the bug; two were general enough to keep, a choice Claude made by reading them. It also suggested "how consistently does it happen?" three times, but the prompt had already named that question, so this does not confirm Nishant's lens independently.
+The model saw one mistake from each of 15 causes and gave 14 questions. Most only restated the bug; two were general enough to keep, a choice the AI assistant made by reading them. It also suggested "how consistently does it happen?" three times, but the prompt had already named that question, so this does not confirm Nishant's lens independently.
 
 A new lens is added only if it improves held-out scores by 0.02 on the training causes. Choosing and weighting are repeated without the causes being scored. The clean figure uses only causes that inspired no question. A new lens is called helpful only if its 95% range there is above zero; with about half the causes, only a large effect could show.
 
@@ -304,7 +304,7 @@ The paper is `paper/samecause-ieee.pdf` (IEEE style, `paper/build_ieee.py`). A l
 
 Each arrow is a typed record saved to disk with its model and prompt version, so any stage can be rerun or replaced alone.
 
-| Nishant | Claude |
+| Nishant | AI assistant |
 |---|---|
 | Label pairs and write percepts by hand | Data loading and storage |
 | Final percept fields and the costs | Model calls, retries, caching |

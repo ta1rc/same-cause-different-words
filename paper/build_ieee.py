@@ -242,7 +242,7 @@ BODY = f"""
 <p class="first">Six structured questions were not shown to improve duplicate retrieval over a one-sentence summary. A stronger reader did better, and most of its errors came from search. The next steps are to run the held-out test once with fixed methods, and to train the embedding model on known duplicates so that fewer matches are lost early. Later work will test an evolving record for each cause, and problems whose known solutions come from a different field, which would test the original idea more directly.</p>
 
 <h2 class="plain">Acknowledgment</h2>
-<p class="first">The author used Claude (Anthropic) to write the software, run the experiments, prepare the figures and draft the text of all sections. The research idea, the choice of lenses and the manual judgments are the author’s. Claude is also the stronger reader evaluated in Section VI, so that result should be repeated independently.</p>
+<p class="first">The research idea, the choice of lenses and the manual judgments are the author’s. An AI assistant was used to write the software, run the experiments, prepare the figures and draft the text.</p>
 
 <h2 class="plain">References</h2>
 <ol class="refs">

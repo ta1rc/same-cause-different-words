@@ -42,7 +42,7 @@ $('back').onclick = () => show(at - 1)
 $('form').onsubmit = async e => { e.preventDefault(); const p = data.pairs[at], answer = { verdict: new FormData(e.target).get('v'), reason: $('why').value.trim() }
   try { const r = await fetch('/api/judge', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: p.id, ...answer }) }); if (!r.ok) throw Error((await r.json()).error)
     data.answers[p.id] = answer; const next = data.pairs.findIndex((q, k) => k > at && !data.answers[q.id]), any = data.pairs.findIndex(q => !data.answers[q.id])
-    show(next >= 0 ? next : any >= 0 ? any : at); $('status').textContent = any < 0 ? 'All 30 are saved. Tell Claude you are done.' : `Saved. ${count()} of ${data.pairs.length} done.`; $('pair').focus({ preventScroll: true }); scrollTo(0, 0)
+    show(next >= 0 ? next : any >= 0 ? any : at); $('status').textContent = any < 0 ? 'All 30 are saved.' : `Saved. ${count()} of ${data.pairs.length} done.`; $('pair').focus({ preventScroll: true }); scrollTo(0, 0)
   } catch (error) { $('status').textContent = `Not saved: ${error.message}. Your answer is still here, so try again.` } }
 fetch('/api/pairs').then(r => r.json()).then(d => { data = d; const n = d.pairs.findIndex(p => !d.answers[p.id]); show(n < 0 ? 0 : n); $('status').textContent = `${count()} of ${d.pairs.length} done.` })
   .catch(() => { $('head').textContent = 'The pairs did not load. Refresh the page.' })
